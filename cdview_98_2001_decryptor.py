@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Decifra i file CODE.SYS e le immagini (.jpg/.gif) protette da CDView 98 / CDView 2001.
+Decrypt CODE.SYS and protected .jpg/.gif images from CDView 98 / CDView 2001.
 """
 
 import argparse
@@ -11,7 +11,7 @@ XOR_KEY = 0xA5
 
 
 def read_delphi_stream(data: bytes):
-    """Legge i valori serializzati da un TReader Delphi."""
+    """Read serialized values from a Delphi TReader stream."""
     pos = 0
     length = len(data)
 
@@ -55,7 +55,7 @@ def read_delphi_stream(data: bytes):
             pos += 4 + size
             return text
 
-        raise ValueError(f"Tag Delphi non gestito: {tag:#x} all'offset {pos - 1:#x}")
+        raise ValueError(f"Unhandled Delphi tag: {tag:#x} at offset {pos - 1:#x}")
 
     values = []
     while pos < length:
@@ -65,13 +65,13 @@ def read_delphi_stream(data: bytes):
 
 def parse_code_sys(path: pathlib.Path):
     raw = path.read_bytes()
-    # Se non inizia con il tag stringa "CRYPTER2001" in chiaro, applica XOR 0xA5
+    # If it does not start with the plaintext string tag "CRYPTER2001", apply XOR 0xA5
     if not raw.startswith(b"\x06\x0bCRYPTER2001"):
         raw = bytes(b ^ XOR_KEY for b in raw)
 
     values = read_delphi_stream(raw)
     if not values or values[0] != "CRYPTER2001":
-        raise ValueError("Formato CODE.SYS non valido.")
+        raise ValueError("Invalid CODE.SYS format.")
 
     entries = []
     idx = 2
@@ -112,7 +112,7 @@ def decrypt_images(target_dir: pathlib.Path, out_dir: pathlib.Path):
         if not (is_jpeg or is_gif):
             continue
 
-        # Bug noto di CDView: se len % 4 == 3, l'ultimo byte non è cifrato
+        # Known CDView bug: if len % 4 == 3, the last byte is not encrypted
         limit = len(data) - 1 if (len(data) % 4 == 3) else len(data)
         for i in range(limit):
             data[i] ^= XOR_KEY
@@ -121,23 +121,23 @@ def decrypt_images(target_dir: pathlib.Path, out_dir: pathlib.Path):
         (out_dir / f"{img_path.stem}{ext}").write_bytes(data)
         count += 1
 
-    print(f"Decifrate {count} immagini in '{out_dir}/'.")
+    print(f"Decrypted {count} images into '{out_dir}/'.")
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Estrae le password da CODE.SYS e decifra le immagini di CDView 98 / 2001."
+        description="Extract passwords from CODE.SYS and decrypt CDView 98 / 2001 images."
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_codes = sub.add_parser("codes", help="Legge le password dal file CODE.SYS")
-    p_codes.add_argument("file", type=pathlib.Path, help="Percorso del file CODE.SYS")
+    p_codes = sub.add_parser("codes", help="Read passwords from the CODE.SYS file")
+    p_codes.add_argument("file", type=pathlib.Path, help="Path to CODE.SYS")
 
-    p_imgs = sub.add_parser("images", help="Decifra le immagini di una cartella")
-    p_imgs.add_argument("src", type=pathlib.Path, help="Cartella con i file cifrati")
+    p_imgs = sub.add_parser("images", help="Decrypt images in a folder")
+    p_imgs.add_argument("src", type=pathlib.Path, help="Folder containing encrypted files")
     p_imgs.add_argument(
         "-o", "--out", type=pathlib.Path, default=pathlib.Path("decrypted"),
-        help="Cartella di destinazione (default: ./decrypted)"
+        help="Destination folder (default: ./decrypted)"
     )
 
     args = parser.parse_args()
@@ -149,11 +149,11 @@ def main():
                     label = f" ({labels[0]})" if labels else ""
                     print(f"{folders[0]:<15}{label:<20} -> {pwd}")
                 else:
-                    print(f"[MASTER - {len(folders)} gruppi] -> {pwd}")
+                    print(f"[MASTER - {len(folders)} groups] -> {pwd}")
         elif args.cmd == "images":
             decrypt_images(args.src, args.out)
     except Exception as exc:
-        print(f"Errore: {exc}", file=sys.stderr)
+        print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
 
 

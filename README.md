@@ -1,19 +1,19 @@
 # cdview-decrypt
 
-Tool Python senza dipendenze esterne per estrarre le password da `CODE.SYS` e decifrare le immagini protette da **CDView 98 / CDView 2001** (E.S.I.).
+A dependency-free Python tool for extracting passwords from `CODE.SYS` and decrypting images protected by **CDView 98 / CDView 2001** (E.S.I.).
 
-## Utilizzo
+## Usage
 
-### Estrarre le password da `CODE.SYS`
+### Extract passwords from `CODE.SYS`
 ```bash
-python3 cdview_decrypt.py codes CODE.SYS
+python3 cdview_98_2001_decryptor.py codes CODE.SYS
 ```
 
-### Decifrare le immagini di una cartella
+### Decrypt images in a folder
 ```bash
-python3 cdview_decrypt.py images ./percorso_cartella -o ./output
+python3 cdview_98_2001_decryptor.py images ./folder_path -o ./output
 ```
 
-## Note tecniche
-- Sia `CODE.SYS` (stream Delphi `TReader`) sia le immagini sono offuscati con `XOR 0xA5`.
-- Lo script gestisce automaticamente il bug del player originale per cui l'ultimo byte dei file con dimensione `len % 4 == 3` resta in chiaro, oltre a ripristinare l'estensione `.gif` per le GIF salvate come `.jpg`.
+## Technical notes
+- Both `CODE.SYS` (Delphi `TReader` stream) and the images are obfuscated with `XOR 0xA5`.
+- The script automatically handles the original player's bug where the last byte of files with size `len % 4 == 3` remains unencrypted, and restores the `.gif` extension for GIFs stored as `.jpg`.
